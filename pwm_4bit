@@ -1,0 +1,75 @@
+`timescale 1ns / 1ps
+module d_ff(
+input d,clk,rst,
+output reg q
+    );
+    always @(posedge clk)
+    begin
+    if(rst)
+    q<=0;
+    else
+    q<=d;
+    end
+endmodule
+
+
+module counter(
+input clk,rst,
+output [3:0]q
+    );
+    d_ff A(~q[0],clk,rst,q[0]);
+    d_ff B(q[0]^q[1],clk,rst,q[1]);
+    d_ff C(q[2]^(q[1]&q[0]),clk,rst,q[2]);
+    d_ff D(q[3]^(q[2]&q[1]&q[0]),clk,rst,q[3]);
+endmodule
+
+
+module pwm_4bit(
+input [3:0]in,clk,rst,
+output reg out
+    );
+    wire [3:0]count;
+    counter A(clk,rst,count);
+    always @(posedge clk)
+    begin
+    if(in>count)
+    out=1;
+    else
+    out=0;
+    end
+    
+endmodule
+
+
+
+//Testbench Code
+`timescale 1ns / 1ps
+module pwm_4bit_tb();
+reg [3:0]in;
+reg clk,rst;
+wire out;
+pwm_4bit dut(in,clk,rst,out);
+
+initial
+clk=1;
+
+always
+#5 clk=~clk;
+
+initial
+begin
+rst=1;in=4'b1000;
+#10
+rst=0;
+#200
+rst=1;in=4'b0101;
+#10
+rst=0;
+#50
+in=4'b1100;
+#100
+$stop;
+end
+
+endmodule
+
